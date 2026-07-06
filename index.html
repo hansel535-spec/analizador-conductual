@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Asimetría Conductual (VB-MAPP vs ADOS-2)</title>
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --panel-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --danger-light: #fef2f2;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .epistemology-note {
+            background-color: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: #1e40af;
+            margin-bottom: 2rem;
+            text-align: justify;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .input-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .input-label-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .input-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: -0.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #1d4ed8;
+        }
+
+        select {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+        /* Estáticos del ADOS-2 */
+        .static-badge {
+            background-color: #f1f5f9;
+            color: #334155;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .ados-display {
+            background-color: #f8fafc;
+            border: 1px dashed var(--border);
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .ados-headline {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--danger);
+            text-align: center;
+        }
+
+        /* Gráfico de Barras Funcionales */
+        .chart-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            height: 220px;
+            border-bottom: 2px solid var(--text-main);
+            padding-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 20%;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .bar {
+            width: 80%;
+            background-color: var(--primary);
+            border-radius: 4px 4px 0 0;
+            transition: height 0.3s ease, background-color 0.3s ease;
+            position: relative;
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .bar-label {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Alertas Epistemológicas */
+        .alert-box {
+            display: none;
+            background-color: var(--danger-light);
+            border: 1px solid var(--danger);
+            color: #991b1b;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .alert-box h4 {
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Prescripción Clínica */
+        .prescription-box {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            padding: 1.25rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        .prescription-box h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #14532d;
+            border-bottom: 1px solid #bbf7d0;
+            padding-bottom: 0.25rem;
+        }
+
+        .prescription-text {
+            text-align: justify;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Matriz Interactiva de Precisión y Asimetría Conductual</h1>
+        <p>Material Suplementario Electrónico // Capítulo 1.2: Contrastación Empírica VB-MAPP vs. Clasificación Nosológica Estática</p>
+    </header>
+
+    <div class="epistemology-note">
+        <strong>Vigilancia Epistemológica:</strong> Esta herramienta demuestra empíricamente el error lógico de la reificación psiquiátrica. Al manipular los controles de la izquierda, comprobará que sujetos con puntuaciones idénticas e invariables en pruebas morfológicas estandarizadas (como el ADOS-2) presentan arquitecturas de comportamiento operante diametralmente opuestas. La intervención científica no puede basarse en la etiqueta abstracta, sino en la transferencia de control estimular de los repertorios verbales ausentes.
+    </div>
+
+    <div class="dashboard-grid">
+        
+        <div class="left-column">
+            
+            <div class="card">
+                <div class="card-title">Hitos de la Conducta Verbal (Métrica Criterial)</div>
+                
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label for="input-mando">Mando (Mands)</label>
+                        <span id="val-mando">1</span>/5
+                    </div>
+                    <div class="input-desc">Conducta verbal bajo control de Operaciones de Motivación (OM) y refuerzo específico.</div>
+                    <input type="range" id="input-mando" min="0" max="5" value="1">
+                </div>
+
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label for="input-tacto">Tacto (Tacts)</label>
+                        <span id="val-tacto">4</span>/5
+                    </div>
+                    <div class="input-desc">Respuestas evocadas por estímulos discriminativos no verbales; refuerzo social generalizado.</div>
+                    <input type="range" id="input-tacto" min="0" max="5" value="4">
+                </div>
+
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label for="input-ecoica">Ecoica (Echoics)</label>
+                        <span id="val-ecoica">5</span>/5
+                    </div>
+                    <div class="input-desc">Correspondencia punto por punto y similitud formal con el estímulo discriminativo verbal.</div>
+                    <input type="range" id="input-ecoica" min="0" max="5" value="5">
+                </div>
+
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label for="input-intraverbal">Intraverbal (Intraverbals)</label>
+                        <span id="val-intraverbal">1</span>/5
+                    </div>
+                    <div class="input-desc">Control por estímulos verbales sin correspondencia punto por punto; base de la conversación.</div>
+                    <input type="range" id="input-intraverbal" min="0" max="5" value="1">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Barreras del Aprendizaje (VB-MAPP Protocol)</div>
+                
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label for="input-dependencia">Dependencia de Instigación (Prompt Dependency)</label>
+                    </div>
+                    <div class="input-desc">El repertorio está bloqueado o amarrado a las ayudas físicas o verbales del instructor.</div>
+                    <select id="input-dependencia">
+                        <option value="0">0 - Ausente (Desempeño Independiente)</option>
+                        <option value="1">1 - Leve (Requiere instigación mínima)</option>
+                        <option value="2">2 - Moderada (Falla en el desvanecimiento rápido)</option>
+                        <option value="3" selected>3 - Severa (Responde solo ante la instigación total)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label for="input-control">Control Estimular Defectuoso</label>
+                    </div>
+                    <div class="input-desc">Falta de discriminación condicional o sobre-selectividad estimular (fijación topográfica).</div>
+                    <select id="input-control">
+                        <option value="0">0 - Ausente (Alineación con el criterio)</option>
+                        <option value="1">1 - Leve (Lenta generalización)</option>
+                        <option value="2" selected>2 - Moderado (Control por variables irrelevantes del entorno)</option>
+                        <option value="3">3 - Severo (Ausencia de discriminaciones compuestas básicas)</option>
+                    </select>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="right-column">
+            
+            <div class="card">
+                <div class="card-title">
+                    Clasificación Nosológica Tradicional (Norma Clínica)
+                    <span class="static-badge">Invariable</span>
+                </div>
+                <div class="ados-display">
+                    <div class="ados-headline">Puntuación ADOS-2: 18 Puntos</div>
+                    <p style="text-align: center; font-size: 0.85rem; margin-top: 0.25rem; color: var(--text-muted);">
+                        Clasificación formal: <strong>Autismo (Nivel de afectación moderada-alta)</strong>
+                    </p>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-muted); text-align: justify;">
+                    *Nota epistemológica fundamental: Modifique las barras de control operante arriba. Verá cómo la métrica del ADOS-2 permanece completamente ciega e inmóvil ante las transiciones de las operantes verbales del niño, demostrando que dos perfiles conductuales que necesitan tratamientos opuestos comparten la misma etiqueta clínica estéril.
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Espectro de Operantes Verbales (Mapeo de Precisión)</div>
+                <div class="chart-container">
+                    <div class="bar-wrapper">
+                        <div class="bar" id="bar-mando" style="height: 20%;"><span class="bar-value" id="bval-mando">1</span></div>
+                        <div class="bar-label">Mando</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar" id="bar-tacto" style="height: 80%;"><span class="bar-value" id="bval-tacto">4</span></div>
+                        <div class="bar-label">Tacto</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar" id="bar-ecoica" style="height: 100%; background-color: var(--warning);"><span class="bar-value" id="bval-ecoica">5</span></div>
+                        <div class="bar-label">Ecoica</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar" id="bar-intraverbal" style="height: 20%;"><span class="bar-value" id="bval-intraverbal">1</span></div>
+                        <div class="bar-label">Intraverbal</div>
+                    </div>
+                </div>
+
+                <div class="alert-box" id="reification-alert">
+                    <h4>⚠️ Alerta de Asimetría Operante / Riesgo de Reificación</h4>
+                    <p id="alert-text">El sujeto presenta un exceso morfológico en repertorios ecoicos o de tacto en severo detrimento del mando. Explicar estas conductas repetitivas recurriendo al constructo genérico 'autismo' oculta que las palabras emitidas carecen de función pragmática y operan bajo control estimular erróneo.</p>
+                </div>
+
+                <div class="prescription-box">
+                    <h4>Estrategia de Transferencia de Control Estimular Obligada</h4>
+                    <p class="prescription-text" id="prescription-content">
+                        Cargando análisis funcional de precisión...
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Elementos de Entrada
+        const inputMando = document.getElementById('input-mando');
+        const inputTacto = document.getElementById('input-tacto');
+        const inputEcoica = document.getElementById('input-ecoica');
+        const inputIntraverbal = document.getElementById('input-intraverbal');
+        const inputDependencia = document.getElementById('input-dependencia');
+        const inputControl = document.getElementById('input-control');
+
+        // Elementos de Texto de Entrada
+        const valMando = document.getElementById('val-mando');
+        const valTacto = document.getElementById('val-tacto');
+        const valEcoica = document.getElementById('val-ecoica');
+        const valIntraverbal = document.getElementById('val-intraverbal');
+
+        // Elementos de Gráfico
+        const barMando = document.getElementById('bar-mando');
+        const barTacto = document.getElementById('bar-tacto');
+        const barEcoica = document.getElementById('bar-ecoica');
+        const barIntraverbal = document.getElementById('bar-intraverbal');
+
+        const bvalMando = document.getElementById('bval-mando');
+        const bvalTacto = document.getElementById('bval-tacto');
+        const bvalEcoica = document.getElementById('bval-ecoica');
+        const bvalIntraverbal = document.getElementById('bval-intraverbal');
+
+        // Elementos de Diagnóstico de Precisión
+        const alertBox = document.getElementById('reification-alert');
+        const alertText = document.getElementById('alert-text');
+        const prescriptionContent = document.getElementById('prescription-content');
+
+        function updateDashboard() {
+            // Captura de valores numéricos
+            const m = parseInt(inputMando.value);
+            const t = parseInt(inputTacto.value);
+            const e = parseInt(inputEcoica.value);
+            const i = parseInt(inputIntraverbal.value);
+            const dep = parseInt(inputDependencia.value);
+            const ctrl = parseInt(inputControl.value);
+
+            // Actualizar etiquetas numéricas del panel
+            valMando.innerText = m;
+            valTacto.innerText = t;
+            valEcoica.innerText = e;
+            valIntraverbal.innerText = i;
+
+            // Actualizar alturas físicas del gráfico de barras (escala 0-5 -> 0-100%)
+            barMando.style.height = `${(m / 5) * 100}%`;
+            barTacto.style.height = `${(t / 5) * 100}%`;
+            barEcoica.style.height = `${(e / 5) * 100}%`;
+            barIntraverbal.style.height = `${(i / 5) * 100}%`;
+
+            // Actualizar valores internos del gráfico
+            bvalMando.innerText = m;
+            bvalTacto.innerText = t;
+            bvalEcoica.innerText = e;
+            bvalIntraverbal.innerText = i;
+
+            // Resetear colores por defecto de las barras funcionales
+            barMando.style.backgroundColor = 'var(--primary)';
+            barTacto.style.backgroundColor = 'var(--primary)';
+            barEcoica.style.backgroundColor = 'var(--primary)';
+            barIntraverbal.style.backgroundColor = 'var(--primary)';
+
+            // LÓGICA DE DETECCIÓN DE ASIMETRÍAS (Vigilancia Epistemológica)
+            let asimetriaDetectada = false;
+            let mensajeAlerta = "";
+            let textoPrescripcion = "";
+
+            if (e >= 3 && m <= 1) {
+                asimetriaDetectada = true;
+                barEcoica.style.backgroundColor = 'var(--warning)';
+                barMando.style.backgroundColor = 'var(--danger)';
+                mensajeAlerta = `<strong>Asimetría Ecoico-Mando crítica:</strong> El infante posee un repertorio ecoico robusto pero un déficit severo en mandos (fuerza de la operante = ${m}). Esto genera ecolalias de base estructural. El niño repite formas verbales complejas pero es incapaz de emplearlas bajo el control de sus propias Operaciones de Motivación (OM), recurriendo a berrinches o autoagresiones para controlar el entorno ambiental.`;
+                
+                textoPrescripcion = `<strong>Protocolo Obligado de Transferencia Ecoico-a-Mando (Skinner, 1957):</strong> Se debe suspender de inmediato el entrenamiento formal de vocabulario estático. Se requiere capturar u organizar de forma artificial condiciones de privación o saciación (OM). En el momento de máxima motivación, el clínico utilizará el estímulo discriminativo verbal ecoico avanzado como instigación primaria, transfiriendo de inmediato el control del antecedente verbal hacia el antecedente de motivación, reforzando la respuesta exclusivamente con el objeto específico de la privación.`;
+            } 
+            else if (t >= 3 && m <= 1) {
+                asimetriaDetectada = true;
+                barTacto.style.backgroundColor = 'var(--warning)';
+                barMando.style.backgroundColor = 'var(--danger)';
+                mensajeAlerta = `<strong>Asimetría Tacto-Mando (Lenguaje Descontextualizado):</strong> El repertorio está dominado por respuestas bajo control de estímulos no verbales (tarjetas, objetos fijos, rotulación). El sujeto puede nombrar 50 elementos del entorno físico pero no puede solicitar esos mismos elementos cuando los necesita biológicamente. Explicar esto bajo el constructo mentalista 'déficit pragmático' invalida las variables controladoras reales.`;
+                
+                textoPrescripcion = `<strong>Protocolo de Transferencia Tacto-a-Mando:</strong> Implementar ensayos discretos donde un estímulo no verbal altamente deseado (Tacto) se combine con un estado de privación activa (OM). Se debe desvanecer sistemáticamente la presencia física del objeto para que la respuesta operante verbal pase a depender de forma exclusiva de la operación motivacional interna del organismo, eliminando la dependencia del estímulo físico presente.`;
+            }
+            else if (m >= 3 && i <= 1 && t >= 3) {
+                mensajeAlerta = "";
+                textoPrescripcion = `<strong>Fase de Transición Hacia el Control Intraverbal Avanzado (Sundberg, 2008):</strong> Consolidados los repertorios de mando y tacto de nivel 2, la intervención debe dirigirse a romper la dependencia de los estímulos físicos no verbales. Se prescribe el inicio de programas de transferencia de control estimular de Tacto-a-Intraverbal, encadenando antecedentes verbales compuestos (preguntas y complementaciones de frases) reforzados de manera social.`;
+            }
+            else if (m >= 4 && t >= 4 && i >= 4) {
+                barMando.style.backgroundColor = 'var(--success)';
+                barTacto.style.backgroundColor = 'var(--success)';
+                barEcoica.style.backgroundColor = 'var(--success)';
+                barIntraverbal.style.backgroundColor = 'var(--success)';
+                textoPrescripcion = `<strong>Perfil de Alta Simetría Interaccional (Repertorios Fluidos):</strong> El organismo exhibe un equilibrio funcional óptimo entre sus operantes elementales. El andamiaje debe enfocarse en la inserción comunitaria afirmativa, la expansión de redes de relaciones derivadas (equivalencia de estímulos) y la eliminación de barreras institucionales en el aula escolar para evitar la penalización cultural de su estilo interactivo divergente.`;
+            }
+            else {
+                textoPrescripcion = `<strong>Análisis Interaccional de Base Lineal:</strong> Incremente de forma sistemática los programas de moldeamiento operante diferencial. Se sugiere priorizar siempre la fuerza del Mando sobre el Tacto o la Ecoica para asegurar que el lenguaje temprano mantenga un valor funcional real e instrumental para la supervivencia y la adaptación del organismo.`;
+            }
+
+            // AJUSTE DINÁMICO POR BARRERAS DE APRENDIZAJE (Mapeo ABLLS-R / VB-MAPP)
+            if (dep >= 2) {
+                textoPrescripcion += `<br><br><span style="color: var(--danger); font-weight: 600;">Modificación por Barrera Crítica (Dependencia de Instigación Nivel ${dep}):</span> El avance estructural está bloqueado por el amarre a las ayudas del terapeuta. Queda estrictamente prohibido introducir nuevas operantes. Es imperativo ejecutar un protocolo de desvanecimiento de instigaciones (*prompt fading*) retrasando la latencia de la ayuda o reduciendo la magnitud física del estímulo intrusivo de forma milimétrica.`;
+            }
+
+            if (ctrl >= 2) {
+                textoPrescripcion += `<br><br><span style="color: var(--danger); font-weight: 600;">Modificación por Control Estimular Defectuoso (Nivel ${ctrl}):</span> El niño responde bajo el control de variables irrelevantes del campo de estimulación (v.g., el color del fondo de la tarjeta o la posición de los ojos del terapeuta). Se prescribe reestructurar los estímulos discriminativos utilizando técnicas de emparejamiento con el modelo y discriminaciones condicionales reforzadas diferencialmente en ambientes libres de distractores.`;
+            }
+
+            // Renderizar Alertas y Texto en el Dashboard
+            if (asimetriaDetectada) {
+                alertBox.style.display = 'block';
+                alertText.innerHTML = mensajeAlerta;
+            } else {
+                alertBox.style.display = 'none';
+            }
+
+            prescriptionContent.innerHTML = textoPrescripcion;
+        }
+
+        // Asignación de Eventos Escucha a todos los controles interactivos
+        inputMando.addEventListener('input', updateDashboard);
+        inputTacto.addEventListener('input', updateDashboard);
+        inputEcoica.addEventListener('input', updateDashboard);
+        inputIntraverbal.addEventListener('input', updateDashboard);
+        inputDependencia.addEventListener('change', updateDashboard);
+        inputControl.addEventListener('change', updateDashboard);
+
+        // Inicialización del Dashboard al cargar el documento por primera vez
+        updateDashboard();
+    </script>
+</body>
+</html>
